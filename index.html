@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>INTELLI COMM-900 | Consola Intercomunicador de Bolsillo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Variables de estética de la serie INTELLI */
+        :root {
+            --comm-lcd-bg: #d9e6d5;
+            --comm-lcd-ink: #122115;
+            --comm-amber-bg: #1b1205;
+            --comm-amber-ink: #fbbf24;
+            --comm-tx: #ef4444;
+            --comm-rx: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #2f3641 0%, #12151a 62%, #090b0e 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        /* Chasis metálico oscuro con textura sutil */
+        .comm-chassis {
+            width: 100%;
+            max-width: 472px;
+            background: linear-gradient(155deg, #303640 0%, #1c2027 52%, #111418 100%);
+            border-radius: 26px 26px 38px 38px;
+            box-shadow:
+                0 26px 60px -12px rgba(0, 0, 0, 0.9),
+                inset 0 2px 3px rgba(255, 255, 255, 0.16),
+                inset 0 -6px 12px rgba(0, 0, 0, 0.78),
+                0 0 0 2px #0b0d10;
+            padding: 15px 16px 20px 16px;
+            position: relative;
+        }
+
+        .comm-chassis::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0);
+            background-size: 6px 6px;
+            pointer-events: none;
+        }
+
+        /* Rejilla de altavoz y conector tipo antena */
+        .speaker-grille {
+            width: 64px;
+            height: 22px;
+            border-radius: 6px;
+            background: #0e1116;
+            border: 1px solid #384152;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92);
+            background-image: radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 0);
+            background-size: 5px 5px;
+        }
+
+        .antenna-stub {
+            width: 10px;
+            height: 24px;
+            border-radius: 5px 5px 2px 2px;
+            background: linear-gradient(90deg, #4b5563 0%, #9ca3af 45%, #374151 100%);
+            border: 1px solid #111827;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Bisel y pantalla LCD / Nocturna Ámbar */
+        .visor-bezel {
+            background: linear-gradient(180deg, #0b0d11 0%, #1c2129 100%);
+            border-radius: 15px;
+            padding: 8px;
+            box-shadow:
+                inset 0 3px 9px rgba(0, 0, 0, 0.95),
+                0 1px 1px rgba(255, 255, 255, 0.09);
+            border: 1px solid #2f3744;
+        }
+
+        .visor-screen {
+            background-color: var(--comm-lcd-bg);
+            background-image:
+                linear-gradient(rgba(18, 33, 21, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(18, 33, 21, 0.035) 1px, transparent 1px);
+            background-size: 3px 3px;
+            color: var(--comm-lcd-ink);
+            font-family: 'JetBrains Mono', monospace;
+            border-radius: 9px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+
+        .visor-screen.night-amber {
+            background-color: var(--comm-amber-bg);
+            background-image:
+                linear-gradient(rgba(251, 191, 36, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 191, 36, 0.04) 1px, transparent 1px);
+            color: var(--comm-amber-ink);
+            box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9), inset 0 0 8px rgba(251, 191, 36, 0.22);
+        }
+
+        .visor-header {
+            padding: 5px 8px;
+            border-bottom: 1px solid currentColor;
+            border-bottom-color: rgba(128, 128, 128, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .visor-scroll {
+            max-height: 215px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .visor-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .visor-scroll::-webkit-scrollbar-thumb {
+            background: rgba(120, 130, 140, 0.45);
+            border-radius: 3px;
+        }
+
+        /* Controles físicos táctiles y de clic */
+        .hw-btn {
+            border-radius: 8px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
+            box-shadow:
+                0 3px 0 #0a0c0f,
+                0 4px 7px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(0, 0, 0, 0.68);
+        }
+
+        .hw-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0a0c0f, inset 0 1px 2px rgba(0, 0, 0, 0.45);
+            filter: brightness(1.1);
+        }
+
+        .hw-btn-dark {
+            background: linear-gradient(180deg, #363d48 0%, #22272f 100%);
+            color: #f3f4f6;
+            font-size: 10px;
+            min-height: 32px;
+            padding: 4px 8px;
+        }
+
+        .hw-btn-active {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            border-color: #0c4a6e;
+        }
+
+        .hw-btn-amber-on {
+            background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+            color: #ffffff;
+            border-color: #78350f;
+        }
+
+        /* Botón grande PTT (Push-to-Talk) */
+        .ptt-button {
+            width: 100%;
+            min-height: 68px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            color: #ffffff;
+            border: 2px solid #7f1d1d;
+            box-shadow:
+                0 5px 0 #450a0a,
+                0 8px 16px rgba(0, 0, 0, 0.65),
+                inset 0 2px 1px rgba(255, 255, 255, 0.28);
+            cursor: pointer;
+            touch-action: none;
+            user-select: none;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.12s ease;
+        }
+
+        .ptt-button:hover {
+            filter: brightness(1.06);
+        }
+
+        .ptt-button.transmitting {
+            transform: translateY(3px);
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+            box-shadow:
+                0 2px 0 #450a0a,
+                0 0 22px rgba(239, 68, 68, 0.65),
+                inset 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Cruceta D-Pad compacta */
+        .dpad-box {
+            width: 88px;
+            height: 68px;
+            background: radial-gradient(circle, #374151 0%, #1f2937 100%);
+            border-radius: 24px;
+            position: relative;
+            box-shadow:
+                0 3px 6px rgba(0, 0, 0, 0.65),
+                inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            border: 1.5px solid #111827;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .dpad-dir {
+            position: absolute;
+            color: #d1d5db;
+            font-size: 11px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .dpad-dir:active {
+            color: #38bdf8;
+            transform: scale(0.9);
+        }
+
+        .dpad-up { top: 2px; left: 26px; width: 36px; height: 20px; }
+        .dpad-down { bottom: 2px; left: 26px; width: 36px; height: 20px; }
+        .dpad-left { left: 2px; top: 19px; width: 22px; height: 30px; }
+        .dpad-right { right: 2px; top: 19px; width: 22px; height: 30px; }
+
+        .dpad-center {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #111827;
+            border: 1px solid #4b5563;
+            font-size: 7px;
+            font-weight: 800;
+            color: #9ca3af;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        /* Barras de medidor de señal / nivel */
+        .signal-bar {
+            width: 4px;
+            border-radius: 1px;
+            transition: height 0.15s ease, opacity 0.15s ease;
+        }
+    </style>
+</head>
+<body>
+
+<main class="comm-chassis" id="comm900-app">
+    <!-- Cabecera del equipo con altavoz y antena -->
+    <header class="flex items-start justify-between gap-2 px-1 mb-2.5">
+        <div>
+            <div class="flex items-baseline gap-2 flex-wrap">
+                <span class="font-extrabold tracking-wider text-white text-base" style="letter-spacing: 1.5px;">INTELLI</span>
+                <span class="text-sky-400 font-bold italic text-xs">COMM-900</span>
+                <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-extrabold uppercase">PTT / MULTI-NODE</span>
+            </div>
+            <p class="text-[9px] text-gray-400 font-semibold tracking-wide mt-0.5">
+                POCKET INTERCOM • CH-01..08 • AUDIO &amp; WEBRTC BASE
+            </p>
+            <p class="text-[9px] text-amber-300/90 font-bold tracking-wider">By Carlos Molina</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div class="flex flex-col items-center">
+                <div class="speaker-grille" title="Altavoz de consola"></div>
+                <span class="text-[7.5px] font-bold text-gray-400 mt-0.5">SPK</span>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="antenna-stub" title="Conector RF / Enlace"></div>
+                <span class="text-[7.5px] font-bold text-sky-400 mt-0.5">RF</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Bisel y Visor LCD / Nocturno Ámbar -->
+    <section class="visor-bezel mb-2.5" aria-label="Pantalla del intercomunicador">
+        <div class="visor-screen" id="visor-screen">
+            <!-- Barra de estado superior del visor -->
+            <div class="visor-header">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="status-pill" class="px-1.5 py-0.5 rounded text-[8.5px] font-extrabold bg-emerald-700 text-white">STANDBY</span>
+                    <span id="ch-badge" class="font-extrabold truncate">CH-01 BASE</span>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="mode-badge" class="text-[8.5px] font-bold opacity-80">SIMPLEX</span>
+                    <!-- Medidor de señal / nivel de 5 barras -->
+                    <div id="signal-meter" class="flex items-end gap-[2px] h-3" title="Nivel de señal y actividad">
+                        <span class="signal-bar h-1 bg-current"></span>
+                        <span class="signal-bar h-1.5 bg-current"></span>
+                        <span class="signal-bar h-2 bg-current"></span>
+                        <span class="signal-bar h-2.5 bg-current"></span>
+                        <span class="signal-bar h-3 bg-current"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestañas internas de la pantalla -->
+            <div class="grid grid-cols-3 border-b border-black/15 text-[9px] font-extrabold">
+                <button type="button" id="tab-btn-com" onclick="setVisorTab('com')" class="py-1.5 bg-black/15">1: COM / CANAL</button>
+                <button type="button" id="tab-btn-nodes" onclick="setVisorTab('nodes')" class="py-1.5 hover:bg-black/10">2: NODOS (<span id="node-count-lbl">3</span>)</button>
+                <button type="button" id="tab-btn-net" onclick="setVisorTab('net')" class="py-1.5 hover:bg-black/10">3: WEBRTC / RED</button>
+            </div>
+
+            <!-- PESTAÑA 1: Canal activo, vúmetro y registro de tráfico -->
+            <div id="visor-tab-com" class="p-2 visor-scroll space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-black/15">
+                    <div>
+                        <div class="text-[8.5px] font-bold opacity-75">SALA / ETIQUETA DE CANAL</div>
+                        <div class="flex items-center gap-1 mt-0.5">
+                            <input
+                                type="text"
+                                id="channel-label-input"
+                                maxlength="18"
+                                oninput="updateCurrentChannelLabel(this.value)"
+                                class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/75 text-slate-900 border border-black/25 w-36 focus:outline-none"
+                                aria-label="Etiqueta del canal actual"
+                            >
+                            <button type="button" onclick="sendPingTone()" class="px-2 py-0.5 rounded text-[9px] font-extrabold bg-slate-900 text-amber-300 hover:bg-slate-800">
+                                PING ♪
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[8.5px] font-bold opacity-75">NIVEL AUDIO / TX</div>
+                        <div class="w-24 h-2.5 rounded bg-black/20 overflow-hidden mt-1 border border-black/25">
+                            <div id="audio-level-bar" class="h-full w-0 bg-emerald-600 transition-all duration-75"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selector rápido de canales CH-01 a CH-08 -->
+                <div>
+                    <div class="text-[8.5px] font-bold opacity-75 mb-1">CANALES (CH-01 .. CH-08)</div>
+                    <div id="channel-grid" class="grid grid-cols-4 gap-1"></div>
+                </div>
+
+                <!-- Registro de transmisiones / eventos -->
+                <div>
+                    <div class="flex justify-between items-center text-[8.5px] font-bold opacity-75 mb-1">
+                        <span>REGISTRO DE TRÁFICO</span>
+                        <button type="button" onclick="clearTrafficLog()" class="underline font-bold">Limpiar</button>
+                    </div>
+                    <div id="traffic-log" class="space-y-1 text-[9.5px] leading-snug"></div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 2: Participantes / Nodos y Prueba de Micrófono Local -->
+            <div id="visor-tab-nodes" class="hidden p-2 visor-scroll space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-black/15">
+                    <div class="flex items-center gap-1 flex-1 min-w-[160px]">
+                        <input
+                            type="text"
+                            id="new-node-name"
+                            maxlength="14"
+                            placeholder="Ej: UNIDAD-04"
+                            class="px-1.5 py-1 rounded text-[10px] font-bold bg-white/75 text-slate-900 border border-black/25 w-full focus:outline-none"
+                        >
+                        <button type="button" onclick="addSimulatedNode()" class="px-2 py-1 rounded text-[9px] font-extrabold bg-slate-900 text-white shrink-0">
+                            + NODO
+                        </button>
+                    </div>
+                    <button type="button" id="btn-mic-test" onclick="toggleMicMonitor()" class="px-2 py-1 rounded text-[9px] font-extrabold bg-emerald-700 text-white">
+                        MIC TEST: OFF
+                    </button>
+                </div>
+
+                <div id="mic-status-msg" class="text-[9px] font-bold opacity-80">
+                    Micrófono local inactivo. Pulsa MIC TEST para probar captura/eco (requiere HTTPS o localhost).
+                </div>
+
+                <div id="nodes-list" class="space-y-1.5"></div>
+            </div>
+
+            <!-- PESTAÑA 3: Base WebRTC / Señalización Multi-Dispositivo -->
+            <div id="visor-tab-net" class="hidden p-2 visor-scroll space-y-2 text-[9.5px]">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <div>
+                        <label for="room-id-input" class="block text-[8.5px] font-bold opacity-75 mb-0.5">ID DE SALA</label>
+                        <input
+                            type="text"
+                            id="room-id-input"
+                            value="INTELLI-SALA-01"
+                            class="px-1.5 py-1 rounded text-[10px] font-bold bg-white/75 text-slate-900 border border-black/25 w-full focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label for="signaling-url-input" class="block text-[8.5px] font-bold opacity-75 mb-0.5">SEÑALIZACIÓN WS (OPCIONAL)</label>
+                        <input
+                            type="text"
+                            id="signaling-url-input"
+                            placeholder="wss://tu-servidor-ws.ejemplo"
+                            class="px-1.5 py-1 rounded text-[10px] font-bold bg-white/75 text-slate-900 border border-black/25 w-full focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <span id="webrtc-state-lbl" class="font-extrabold">ENLACE: MODO SIMULACIÓN LOCAL</span>
+                    <div class="flex gap-1">
+                        <button type="button" onclick="toggleWebRtcLink()" id="btn-webrtc-connect" class="px-2 py-1 rounded text-[9px] font-extrabold bg-slate-900 text-sky-300">
+                            CONECTAR SALA
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-1.5 rounded bg-black/10 border border-black/15 leading-relaxed text-[9px]">
+                    <div class="font-extrabold mb-0.5">COMPATIBILIDAD: ARCHIVO LOCAL VS. RED / HTTPS</div>
+                    <p>
+                        • <strong>Archivo .html local (file://):</strong> Funciona PTT, tonos Web Audio, canales CH-01..CH-08, simulación multipunto y registro. Algunos navegadores restringen el micrófono o WebSockets desde <code>file://</code>.
+                    </p>
+                    <p class="mt-0.5">
+                        • <strong>Servidor HTTPS / localhost:</strong> Habilita captura de micrófono (<code>getUserMedia</code>) y enlace de audio real entre navegadores mediante <code>RTCPeerConnection</code> y un servidor WebSocket de señalización.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Fila superior de controles: Cruceta de canales + Modos y Nocturno -->
+    <section class="grid grid-cols-5 gap-2 items-center mb-2.5 px-0.5">
+        <div class="col-span-2 flex items-center gap-2">
+            <div class="dpad-box" title="◀/▶ Cambiar canal • ▲/▼ Simular tráfico o cambiar pestaña">
+                <div class="dpad-dir dpad-up" onclick="simulateIncomingTransmission()">▲</div>
+                <div class="dpad-dir dpad-down" onclick="cycleVisorTab(1)">▼</div>
+                <div class="dpad-dir dpad-left" onclick="stepChannel(-1)">◀</div>
+                <div class="dpad-dir dpad-right" onclick="stepChannel(1)">▶</div>
+                <div class="dpad-center" onclick="stepChannel(1)">CH</div>
+            </div>
+            <div class="text-[8.5px] font-bold text-gray-300 leading-tight">
+                <div>◀/▶ CANAL</div>
+                <div class="text-emerald-300">▲ RX TEST</div>
+                <div class="text-sky-300">▼ VISTA</div>
+            </div>
+        </div>
+
+        <div class="col-span-3 grid grid-cols-2 gap-1.5">
+            <button type="button" id="btn-vox-lock" onclick="toggleLockMode()" class="hw-btn hw-btn-dark">
+                LOCK / VOX: OFF
+            </button>
+            <button type="button" id="btn-night-mode" onclick="toggleNightMode()" class="hw-btn hw-btn-dark !text-amber-300">
+                NOCTURNO ÁMBAR
+            </button>
+            <button type="button" id="btn-tones" onclick="toggleSynthTones()" class="hw-btn hw-btn-dark !text-emerald-300">
+                TONOS SFX: ON
+            </button>
+            <button type="button" onclick="simulateIncomingTransmission()" class="hw-btn hw-btn-dark !text-sky-300">
+                SIMULAR RX
+            </button>
+        </div>
+    </section>
+
+    <!-- Control principal PTT (Push-to-Talk) -->
+    <section class="mb-2">
+        <button
+            type="button"
+            id="ptt-btn"
+            class="ptt-button flex flex-col items-center justify-center py-2 px-3"
+            aria-pressed="false"
+            aria-label="Mantener presionado para transmitir PTT"
+        >
+            <span id="ptt-main-label" class="text-sm font-extrabold tracking-wider uppercase">
+                MANTENER PARA HABLAR (PTT)
+            </span>
+            <span id="ptt-sub-label" class="text-[9.5px] font-semibold text-red-100/90 mt-0.5">
+                Ratón / Táctil o Barra Espaciadora [SPACE]
+            </span>
+        </button>
+    </section>
+
+    <!-- Pie de consola con firma obligatoria -->
+    <footer class="pt-1.5 border-t border-white/10 text-center text-[9.5px] font-bold tracking-widest text-gray-400">
+        By Carlos Molina • INTELLI COMM-900
+    </footer>
+</main>
+
+<script>
+/**
+ * INTELLI COMM-900
+ * Consola intercomunicador portátil con PTT, canales CH-01..CH-08,
+ * síntesis de audio Web Audio API, gestión de nodos y base WebRTC.
+ */
+const CHANNELS_DEFAULT = [
+    { code: 'CH-01', label: 'BASE' },
+    { code: 'CH-02', label: 'TÁCTICO' },
+    { code: 'CH-03', label: 'LOGÍSTICA' },
+    { code: 'CH-04', label: 'RUTA' },
+    { code: 'CH-05', label: 'OPERACIONES' },
+    { code: 'CH-06', label: 'RESGUARDO' },
+    { code: 'CH-07', label: 'AUX-07' },
+    { code: 'CH-08', label: 'EMERGENCIA' }
+];
+
+const state = {
+    channelIndex: 0,
+    channels: CHANNELS_DEFAULT.map(c => ({ ...c })),
+    transmitting: false,
+    receiving: false,
+    lockMode: false, // Bloqueo / manos libres continuo
+    nightAmber: false,
+    synthTones: true,
+    activeTab: 'com', // 'com' | 'nodes' | 'net'
+    nodes: [
+        { id: 'local-01', name: 'YO (BASE-01)', status: 'STANDBY', signal: 5, latencyMs: 12, local: true },
+        { id: 'unit-02', name: 'MOVIL-02', status: 'STANDBY', signal: 4, latencyMs: 38, local: false },
+        { id: 'unit-03', name: 'EQUIPO-03', status: 'STANDBY', signal: 4, latencyMs: 54, local: false }
+    ],
+    logs: [],
+    // Audio y WebRTC
+    audioCtx: null,
+    micStream: null,
+    micMonitorActive: false,
+    micAnalyser: null,
+    micLevelTimer: null,
+    rxSimTimer: null,
+    ws: null,
+    peerConnections: new Map(),
+    webrtcConnected: false
+};
+
+/* --- SÍNTESIS DE AUDIO CON WEB AUDIO API --- */
+function ensureAudioContext() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!state.audioCtx) {
+            state.audioCtx = new AudioCtx();
+        }
+        if (state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume();
+        }
+        return state.audioCtx;
+    } catch (err) {
+        return null;
+    }
+}
+
+function playToneSequence(notes) {
+    if (!state.synthTones) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    try {
+        let startTime = ctx.currentTime;
+        notes.forEach(n => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = n.type || 'sine';
+            osc.frequency.setValueAtTime(n.freq, startTime);
+
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(n.gain || 0.05, startTime + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + n.duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + n.duration + 0.01);
+
+            startTime += n.duration + (n.gap || 0.015);
+        });
+    } catch (err) {
+        // Ignorar errores si el navegador bloquea audio antes de interacción
+    }
+}
+
+// Tono de inicio de transmisión (TX start)
+function playTxStartTone() {
+    playToneSequence([
+        { freq: 880, duration: 0.06, gain: 0.045, type: 'triangle' },
+        { freq: 1175, duration: 0.07, gain: 0.045, type: 'triangle' }
+    ]);
+}
+
+// Tono de fin de transmisión (Roger beep)
+function playRogerBeep() {
+    playToneSequence([
+        { freq: 1046, duration: 0.05, gain: 0.04, type: 'sine' },
+        { freq: 784, duration: 0.08, gain: 0.04, type: 'sine' }
+    ]);
+}
+
+// Tono de llamada / ping opcional
+function sendPingTone() {
+    playToneSequence([
+        { freq: 660, duration: 0.09, gain: 0.05, type: 'sine', gap: 0.04 },
+        { freq: 990, duration: 0.14, gain: 0.05, type: 'sine', gap: 0 }
+    ]);
+    const ch = getCurrentChannel();
+    addTrafficLog(`PING enviado en ${ch.code} ${ch.label}`, 'tx');
+}
+
+/* --- CANALES Y VISOR --- */
+function getCurrentChannel() {
+    return state.channels[state.channelIndex];
+}
+
+function selectChannel(idx) {
+    if (idx < 0 || idx >= state.channels.length) return;
+    if (state.transmitting) {
+        stopTransmitting(false);
+    }
+    state.channelIndex = idx;
+    playToneSequence([{ freq: 620 + idx * 45, duration: 0.045, gain: 0.03, type: 'sine' }]);
+    renderChannels();
+    updateVisorHeader();
+    syncChannelLabelInput();
+    addTrafficLog(`Sintonizado en ${getCurrentChannel().code} (${getCurrentChannel().label})`, 'sys');
+}
+
+function stepChannel(delta) {
+    const total = state.channels.length;
+    const next = (state.channelIndex + delta + total) % total;
+    selectChannel(next);
+}
+
+function updateCurrentChannelLabel(val) {
+    const clean = (val || '').trim().toUpperCase();
+    state.channels[state.channelIndex].label = clean || `CANAL-${state.channelIndex + 1}`;
+    renderChannels();
+    updateVisorHeader();
+}
+
+function syncChannelLabelInput() {
+    const inp = document.getElementById('channel-label-input');
+    if (inp && document.activeElement !== inp) {
+        inp.value = getCurrentChannel().label;
+    }
+}
+
+function renderChannels() {
+    const grid = document.getElementById('channel-grid');
+    if (!grid) return;
+
+    grid.innerHTML = state.channels.map((ch, i) => {
+        const active = i === state.channelIndex;
+        const activeClasses = active
+            ? 'bg-slate-900 text-amber-300 border-slate-950 ring-1 ring-amber-400'
+            : 'bg-white/55 text-slate-900 border-black/20 hover:bg-white/80';
+        return `
+            <button
+                type="button"
+                onclick="selectChannel(${i})"
+                class="px-1.5 py-1 rounded border text-left font-extrabold truncate transition ${activeClasses}"
+                title="${ch.code} - ${ch.label}"
+            >
+                <span class="block text-[8.5px]">${ch.code}</span>
+                <span class="block text-[8px] opacity-80 truncate">${escapeHtml(ch.label)}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function setVisorTab(tab) {
+    state.activeTab = tab;
+    ['com', 'nodes', 'net'].forEach(id => {
+        const panel = document.getElementById(`visor-tab-${id}`);
+        const btn = document.getElementById(`tab-btn-${id}`);
+        if (panel) panel.classList.toggle('hidden', id !== tab);
+        if (btn) {
+            btn.className = id === tab
+                ? 'py-1.5 bg-black/20 font-extrabold'
+                : 'py-1.5 hover:bg-black/10 font-bold opacity-80';
+        }
+    });
+}
+
+function cycleVisorTab(dir) {
+    const order = ['com', 'nodes', 'net'];
+    const idx = order.indexOf(state.activeTab);
+    const next = order[(idx + dir + order.length) % order.length];
+    setVisorTab(next);
+}
+
+/* --- CONTROL PTT (PUSH-TO-TALK) --- */
+function startTransmitting() {
+    if (state.transmitting) return;
+    if (state.receiving) {
+        stopReceiving(false);
+    }
+
+    state.transmitting = true;
+    playTxStartTone();
+
+    // Marcar nodo local como TX
+    if (state.nodes[0]) {
+        state.nodes[0].status = 'TX';
+    }
+
+    const ch = getCurrentChannel();
+    addTrafficLog(`TX iniciado en ${ch.code} ${ch.label}`, 'tx');
+    updatePttUi();
+    updateVisorHeader();
+    renderNodes();
+    setAudioMeter(88);
+    broadcastWebRtcSignal({ type: 'ptt-start', channel: ch.code });
+}
+
+function stopTransmitting(withBeep = true) {
+    if (!state.transmitting) return;
+    state.transmitting = false;
+
+    if (withBeep) {
+        playRogerBeep();
+    }
+
+    if (state.nodes[0]) {
+        state.nodes[0].status = 'STANDBY';
+    }
+
+    const ch = getCurrentChannel();
+    addTrafficLog(`TX finalizado en ${ch.code} ${ch.label}`, 'tx');
+    updatePttUi();
+    updateVisorHeader();
+    renderNodes();
+    if (!state.micMonitorActive) {
+        setAudioMeter(0);
+    }
+    broadcastWebRtcSignal({ type: 'ptt-stop', channel: ch.code });
+}
+
+function toggleLockMode() {
+    state.lockMode = !state.lockMode;
+    const btn = document.getElementById('btn-vox-lock');
+    if (btn) {
+        btn.textContent = state.lockMode ? 'LOCK / VOX: ON' : 'LOCK / VOX: OFF';
+        btn.className = state.lockMode ? 'hw-btn hw-btn-dark hw-btn-active' : 'hw-btn hw-btn-dark';
+    }
+    if (state.lockMode) {
+        startTransmitting();
+    } else if (state.transmitting) {
+        stopTransmitting(true);
+    }
+    updateVisorHeader();
+}
+
+function updatePttUi() {
+    const btn = document.getElementById('ptt-btn');
+    const mainLbl = document.getElementById('ptt-main-label');
+    const subLbl = document.getElementById('ptt-sub-label');
+    if (!btn || !mainLbl || !subLbl) return;
+
+    btn.classList.toggle('transmitting', state.transmitting);
+    btn.setAttribute('aria-pressed', String(state.transmitting));
+
+    if (state.transmitting) {
+        mainLbl.textContent = state.lockMode ? 'TRANSMITIENDO (LOCK ACTIVO)' : 'TRANSMITIENDO... (SOLTAR)';
+        subLbl.textContent = state.lockMode
+            ? 'Pulsa LOCK / VOX para liberar'
+            : 'Suelta el botón o [SPACE] para cortar';
+    } else {
+        mainLbl.textContent = 'MANTENER PARA HABLAR (PTT)';
+        subLbl.textContent = 'Ratón / Táctil o Barra Espaciadora [SPACE]';
+    }
+}
+
+/* --- SIMULACIÓN DE RECEPCIÓN (RX) Y NODOS --- */
+function simulateIncomingTransmission() {
+    if (state.transmitting && !state.lockMode) return;
+    if (state.transmitting && state.lockMode) {
+        toggleLockMode();
+    }
+
+    const remoteNodes = state.nodes.filter(n => !n.local);
+    const sender = remoteNodes.length
+        ? remoteNodes[Math.floor(Math.random() * remoteNodes.length)]
+        : { name: 'REMOTO-01', signal: 4, latencyMs: 42 };
+
+    state.receiving = true;
+    state.nodes.forEach(n => {
+        if (!n.local) {
+            n.status = n.name === sender.name ? 'RX' : 'STANDBY';
+        }
+    });
+
+    playToneSequence([
+        { freq: 520, duration: 0.06, gain: 0.03, type: 'sine' },
+        { freq: 680, duration: 0.08, gain: 0.03, type: 'sine' }
+    ]);
+
+    const ch = getCurrentChannel();
+    addTrafficLog(`RX de ${sender.name} en ${ch.code} (${sender.latencyMs}ms)`, 'rx');
+    setAudioMeter(65);
+    updateVisorHeader();
+    renderNodes();
+
+    if (state.rxSimTimer) clearTimeout(state.rxSimTimer);
+    state.rxSimTimer = setTimeout(() => {
+        stopReceiving(true);
+    }, 1600);
+}
+
+function stopReceiving(playEndTone = false) {
+    state.receiving = false;
+    state.nodes.forEach(n => {
+        if (!n.local) n.status = 'STANDBY';
+    });
+    if (playEndTone) {
+        playToneSequence([{ freq: 460, duration: 0.05, gain: 0.025, type: 'sine' }]);
+    }
+    if (!state.transmitting && !state.micMonitorActive) {
+        setAudioMeter(0);
+    }
+    updateVisorHeader();
+    renderNodes();
+}
+
+function addSimulatedNode() {
+    const inp = document.getElementById('new-node-name');
+    const raw = (inp?.value || '').trim().toUpperCase();
+    const num = state.nodes.length + 1;
+    const name = raw || `UNIDAD-${String(num).padStart(2, '0')}`;
+
+    state.nodes.push({
+        id: `node-${Date.now()}`,
+        name,
+        status: 'STANDBY',
+        signal: 3 + ((num + state.nodes.length) % 3),
+        latencyMs: 25 + ((num * 17) % 75),
+        local: false
+    });
+
+    if (inp) inp.value = '';
+    addTrafficLog(`Participante ${name} añadido al grupo`, 'sys');
+    renderNodes();
+    updateNodeCount();
+}
+
+function renderNodes() {
+    const list = document.getElementById('nodes-list');
+    if (!list) return;
+
+    list.innerHTML = state.nodes.map(n => {
+        const badgeClass = n.status === 'TX'
+            ? 'bg-red-600 text-white'
+            : n.status === 'RX'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-black/15 text-current';
+        return `
+            <div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-white/55 text-slate-900 border border-black/15 text-[9.5px]">
+                <div class="truncate font-extrabold">${escapeHtml(n.name)}</div>
+                <div class="flex items-center gap-2 shrink-0 font-bold text-[8.5px]">
+                    <span>S${n.signal} • ${n.latencyMs}ms</span>
+                    <span class="px-1.5 py-0.5 rounded font-extrabold ${badgeClass}">${n.status}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateNodeCount() {
+    const el = document.getElementById('node-count-lbl');
+    if (el) el.textContent = String(state.nodes.length);
+}
+
+/* --- PRUEBA DE MICRÓFONO LOCAL (GETUSERMEDIA + WEB AUDIO) --- */
+async function toggleMicMonitor() {
+    const btn = document.getElementById('btn-mic-test');
+    const msg = document.getElementById('mic-status-msg');
+
+    if (state.micMonitorActive) {
+        stopMicMonitor();
+        if (btn) btn.textContent = 'MIC TEST: OFF';
+        if (msg) msg.textContent = 'Prueba de micrófono detenida.';
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (msg) msg.textContent = 'Este navegador no expone getUserMedia en este contexto.';
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+
+        // Monitoreo suave con ganancia baja para evitar acople
+        const monitorGain = ctx.createGain();
+        monitorGain.gain.value = 0.25;
+
+        source.connect(analyser);
+        source.connect(monitorGain);
+        monitorGain.connect(ctx.destination);
+
+        state.micStream = stream;
+        state.micAnalyser = analyser;
+        state.micMonitorActive = true;
+
+        if (btn) btn.textContent = 'MIC TEST: ON';
+        if (msg) msg.textContent = 'Micrófono activo: habla para ver nivel en el vúmetro y prueba de monitoreo.';
+        addTrafficLog('Prueba de micrófono local activada', 'sys');
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        state.micLevelTimer = setInterval(() => {
+            if (!state.micMonitorActive || !state.micAnalyser) return;
+            state.micAnalyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const avg = sum / dataArray.length;
+            const pct = Math.min(100, Math.round((avg / 140) * 100));
+            if (!state.transmitting && !state.receiving) {
+                setAudioMeter(pct);
+            }
+        }, 80);
+    } catch (err) {
+        if (msg) {
+            msg.textContent = `Permiso de micrófono no concedido o no disponible (${err.name || 'contexto no seguro'}).`;
+        }
+        addTrafficLog('Micrófono no disponible en este contexto', 'sys');
+    }
+}
+
+function stopMicMonitor() {
+    state.micMonitorActive = false;
+    if (state.micLevelTimer) {
+        clearInterval(state.micLevelTimer);
+        state.micLevelTimer = null;
+    }
+    if (state.micStream) {
+        state.micStream.getTracks().forEach(t => t.stop());
+        state.micStream = null;
+    }
+    state.micAnalyser = null;
+    if (!state.transmitting && !state.receiving) {
+        setAudioMeter(0);
+    }
+}
+
+/* --- BASE DE ENLACE MULTI-DISPOSITIVO (WEBRTC + WEBSOCKET) --- */
+function toggleWebRtcLink() {
+    const lbl = document.getElementById('webrtc-state-lbl');
+    const btn = document.getElementById('btn-webrtc-connect');
+    const roomId = (document.getElementById('room-id-input')?.value || 'INTELLI-SALA-01').trim();
+    const wsUrl = (document.getElementById('signaling-url-input')?.value || '').trim();
+
+    if (state.webrtcConnected) {
+        disconnectWebRtc();
+        if (lbl) lbl.textContent = 'ENLACE: MODO SIMULACIÓN LOCAL';
+        if (btn) btn.textContent = 'CONECTAR SALA';
+        addTrafficLog(`Desconectado de sala ${roomId}`, 'sys');
+        return;
+    }
+
+    if (!wsUrl) {
+        state.webrtcConnected = true;
+        if (lbl) lbl.textContent = `SALA "${roomId}" • SIMULACIÓN LOCAL ACTIVA`;
+        if (btn) btn.textContent = 'DESCONECTAR';
+        addTrafficLog(`Sala ${roomId} lista en modo simulación local (sin WS)`, 'sys');
+        return;
+    }
+
+    try {
+        const socket = new WebSocket(wsUrl);
+        state.ws = socket;
+        state.webrtcConnected = true;
+        if (lbl) lbl.textContent = `CONECTANDO A ${wsUrl}...`;
+        if (btn) btn.textContent = 'DESCONECTAR';
+
+        socket.addEventListener('open', () => {
+            if (lbl) lbl.textContent = `SALA "${roomId}" • WS ENLAZADO`;
+            socket.send(JSON.stringify({ type: 'join', room: roomId, channel: getCurrentChannel().code }));
+            addTrafficLog(`Señalización WS conectada en sala ${roomId}`, 'sys');
+        });
+
+        socket.addEventListener('message', (ev) => {
+            handleSignalingMessage(ev.data);
+        });
+
+        socket.addEventListener('close', () => {
+            addTrafficLog('Conexión WebSocket cerrada', 'sys');
+            if (state.webrtcConnected && lbl) {
+                lbl.textContent = `SALA "${roomId}" • WS CERRADO`;
+            }
+        });
+
+        socket.addEventListener('error', () => {
+            addTrafficLog('Error al conectar con el servidor WebSocket', 'sys');
+        });
+    } catch (err) {
+        addTrafficLog('URL de señalización WebSocket inválida', 'sys');
+    }
+}
+
+function handleSignalingMessage(rawData) {
+    try {
+        const msg = JSON.parse(rawData);
+        if (msg.type === 'ptt-start') {
+            simulateIncomingTransmission();
+        } else if (msg.type === 'ptt-stop') {
+            stopReceiving(false);
+        } else if (msg.type === 'offer' && typeof RTCPeerConnection !== 'undefined') {
+            // Estructura base lista para completar intercambio SDP/ICE con un servidor de señalización real
+            const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+            state.peerConnections.set(msg.from || 'peer', pc);
+        }
+    } catch (err) {
+        // Ignorar mensajes no JSON
+    }
+}
+
+function broadcastWebRtcSignal(payload) {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    const roomId = (document.getElementById('room-id-input')?.value || 'INTELLI-SALA-01').trim();
+    try {
+        state.ws.send(JSON.stringify({ room: roomId, ...payload }));
+    } catch (err) {
+        // Ignorar fallo de envío
+    }
+}
+
+function disconnectWebRtc() {
+    state.webrtcConnected = false;
+    if (state.ws) {
+        try { state.ws.close(); } catch (e) {}
+        state.ws = null;
+    }
+    state.peerConnections.forEach(pc => {
+        try { pc.close(); } catch (e) {}
+    });
+    state.peerConnections.clear();
+}
+
+/* --- ESTILO NOCTURNO, TONOS Y REGISTRO --- */
+function toggleNightMode() {
+    state.nightAmber = !state.nightAmber;
+    const screen = document.getElementById('visor-screen');
+    const btn = document.getElementById('btn-night-mode');
+    if (screen) screen.classList.toggle('night-amber', state.nightAmber);
+    if (btn) {
+        btn.className = state.nightAmber
+            ? 'hw-btn hw-btn-dark hw-btn-amber-on'
+            : 'hw-btn hw-btn-dark !text-amber-300';
+    }
+}
+
+function toggleSynthTones() {
+    state.synthTones = !state.synthTones;
+    const btn = document.getElementById('btn-tones');
+    if (btn) {
+        btn.textContent = state.synthTones ? 'TONOS SFX: ON' : 'TONOS SFX: OFF';
+        btn.className = state.synthTones
+            ? 'hw-btn hw-btn-dark !text-emerald-300'
+            : 'hw-btn hw-btn-dark text-gray-400';
+    }
+}
+
+function setAudioMeter(pct) {
+    const bar = document.getElementById('audio-level-bar');
+    if (!bar) return;
+    const safePct = Math.max(0, Math.min(100, pct));
+    bar.style.width = `${safePct}%`;
+    bar.className = state.transmitting
+        ? 'h-full bg-red-600 transition-all duration-75'
+        : 'h-full bg-emerald-600 transition-all duration-75';
+}
+
+function updateVisorHeader() {
+    const pill = document.getElementById('status-pill');
+    const chBadge = document.getElementById('ch-badge');
+    const modeBadge = document.getElementById('mode-badge');
+    const bars = document.querySelectorAll('#signal-meter .signal-bar');
+
+    const ch = getCurrentChannel();
+    if (chBadge) chBadge.textContent = `${ch.code} ${ch.label}`;
+    if (modeBadge) modeBadge.textContent = state.lockMode ? 'LOCK/VOX' : 'PTT';
+
+    if (pill) {
+        if (state.transmitting) {
+            pill.textContent = 'TX • HABLANDO';
+            pill.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-extrabold bg-red-600 text-white';
+        } else if (state.receiving) {
+            pill.textContent = 'RX • RECIBIENDO';
+            pill.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-extrabold bg-sky-600 text-white';
+        } else {
+            pill.textContent = 'STANDBY';
+            pill.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-extrabold bg-emerald-700 text-white';
+        }
+    }
+
+    const activeBars = state.transmitting || state.receiving ? 5 : 4;
+    bars.forEach((b, idx) => {
+        b.style.opacity = idx < activeBars ? '1' : '0.25';
+    });
+}
+
+function addTrafficLog(text, kind = 'sys') {
+    const now = new Date();
+    const hhmmss = now.toTimeString().slice(0, 8);
+    state.logs.unshift({ time: hhmmss, text, kind });
+    if (state.logs.length > 25) state.logs.pop();
+    renderTrafficLog();
+}
+
+function clearTrafficLog() {
+    state.logs = [];
+    renderTrafficLog();
+}
+
+function renderTrafficLog() {
+    const box = document.getElementById('traffic-log');
+    if (!box) return;
+
+    if (state.logs.length === 0) {
+        box.innerHTML = `<div class="opacity-65 italic">Sin actividad reciente en el canal.</div>`;
+        return;
+    }
+
+    box.innerHTML = state.logs.map(entry => {
+        const prefixColor = entry.kind === 'tx'
+            ? 'text-red-700 font-extrabold'
+            : entry.kind === 'rx'
+                ? 'text-emerald-800 font-extrabold'
+                : 'opacity-80 font-bold';
+        return `
+            <div class="px-1.5 py-0.5 rounded bg-white/45 border border-black/10 flex justify-between gap-2">
+                <span class="truncate"><span class="${prefixColor}">[${entry.kind.toUpperCase()}]</span> ${escapeHtml(entry.text)}</span>
+                <span class="opacity-70 shrink-0">${entry.time}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+/* --- EVENTOS DE PUNTERO Y TECLADO PARA PTT --- */
+function bindPttEvents() {
+    const pttBtn = document.getElementById('ptt-btn');
+    if (!pttBtn) return;
+
+    pttBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try { pttBtn.setPointerCapture(e.pointerId); } catch (_) {}
+        if (state.lockMode) {
+            toggleLockMode();
+            return;
+        }
+        startTransmitting();
+    });
+
+    const releasePtt = (e) => {
+        if (state.lockMode) return;
+        if (state.transmitting) {
+            stopTransmitting(true);
+        }
+    };
+
+    pttBtn.addEventListener('pointerup', releasePtt);
+    pttBtn.addEventListener('pointercancel', releasePtt);
+    pttBtn.addEventListener('pointerleave', (e) => {
+        if (e.buttons === 0 && state.transmitting && !state.lockMode) {
+            stopTransmitting(true);
+        }
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space') {
+            e.preventDefault();
+            if (!e.repeat && !state.lockMode) {
+                startTransmitting();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space' && !state.lockMode && state.transmitting) {
+            e.preventDefault();
+            stopTransmitting(true);
+        }
+    });
+}
+
+function initComm900() {
+    renderChannels();
+    syncChannelLabelInput();
+    updateVisorHeader();
+    updatePttUi();
+    renderNodes();
+    updateNodeCount();
+    renderTrafficLog();
+    bindPttEvents();
+    addTrafficLog('Consola INTELLI COMM-900 inicializada en CH-01 BASE', 'sys');
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initComm900, { once: true });
+} else {
+    initComm900();
+}
+</script>
+</body>
+</html>
